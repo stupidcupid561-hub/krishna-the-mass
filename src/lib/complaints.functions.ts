@@ -1,0 +1,213 @@
+import { createServerFn } from "@tanstack/react-start";
+import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { z } from "zod";
+import { generateText, Output, NoObjectGeneratedError } from "ai";
+
+const DEPARTMENTS = [
+  "Roads Department",
+  "Sanitation Department",
+  "Water Supply Department",
+  "Electricity Department",
+  "Drainage Department",
+  "Public Works Department",
+  "Municipality",
+] as const;
+
+const AnalysisSchema = z.object({
+  category: z.string().describe("Short category like 'Pothole', 'Garbage', 'Water Leakage', 'Streetlight Failure', 'Road Damage', 'Drainage Blockage', 'Other'"),
+  department: z.enum(DEPARTMENTS),
+  priority: z.enum(["low", "medium", "high", "critical"]),
+  summary: z.string().describe("One-sentence issue summary (max 140 chars)"),
+  confidence: z.number().min(0).max(1),
+});
+
+export type ComplaintAnalysis = z.infer<typeof AnalysisSchema>;
+
+const AnalyzeInput = z.object({
+  storagePath: z.string().min(1),
+  description: z.string().min(1).max(1000),
+  location: z.string().max(200).optional(),
+});
+
+async function signImage(supabase: any, storagePath: string) {
+  const { data, error } = await supabase.storage
+    .from("complaint-images")
+    .createSignedUrl(storagePath, 60 * 10);
+  if (error || !data?.signedUrl) throw new Error("Could not read uploaded image");
+  return data.signedUrl;
+}
+
+export const analyzeAndCreateComplaint = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => AnalyzeInput.parse(input))
+  .handler(async ({ data, context }) => {
+    const { supabase, userId } = context;
+    const apiKey = process.env.LOVABLE_API_KEY;
+    if (!apiKey) throw new Error("AI is not configured");
+
+    const signedUrl = await signImage(supabase, data.storagePath);
+
+    const { createLovableAiGatewayProvider } = await import("./ai-gateway.server");
+    const gateway = createLovableAiGatewayProvider(apiKey);
+    const model = gateway("google/gemini-2.5-flash");
+
+    let analysis: ComplaintAnalysis;
+    try {
+      const { output } = await generateText({
+        model,
+        output: Output.object({ schema: AnalysisSchema }),
+        messages: [
+          {
+            role: "system",
+            content:
+              "You are VisionForge, an AI civic-complaint classifier. Look at the image and description and return strict JSON. Choose the single most appropriate department. Priority: 'critical' for danger to life (exposed wires, sinkholes, flooding), 'high' for major disruption, 'medium' for typical civic issues, 'low' for cosmetic.",
+          },
+          {
+            role: "user",
+            content: [
+              { type: "text", text: `Description: ${data.description}\nLocation: ${data.location ?? "unspecified"}` },
+              { type: "image_url", image_url: { url: signedUrl } },
+            ] as any,
+          },
+        ],
+      });
+      analysis = output as ComplaintAnalysis;
+    } catch (err) {
+      if (NoObjectGeneratedError.isInstance(err)) {
+        analysis = {
+          category: "Other",
+          department: "Municipality",
+          priority: "medium",
+          summary: data.description.slice(0, 140),
+          confidence: 0.3,
+        };
+      } else {
+        throw err;
+      }
+    }
+
+    const publicPath = data.storagePath;
+    const { data: row, error } = await supabase
+      .from("complaints")
+      .insert({
+        user_id: userId,
+        image_url: publicPath,
+        description: data.description,
+        category: analysis.category,
+        department: analysis.department,
+        priority: analysis.priority,
+        status: "pending",
+        location: data.location ?? null,
+        ai_analysis: analysis as any,
+      })
+      .select("*")
+      .single();
+    if (error) throw new Error(error.message);
+    return { complaint: row, analysis };
+  });
+
+export const listMyComplaints = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { data, error } = await context.supabase
+      .from("complaints")
+      .select("*")
+      .order("created_at", { ascending: false });
+    if (error) throw new Error(error.message);
+    return data ?? [];
+  });
+
+export const getComplaint = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => z.object({ id: z.string().uuid() }).parse(input))
+  .handler(async ({ data, context }) => {
+    const { data: row, error } = await context.supabase
+      .from("complaints")
+      .select("*")
+      .eq("id", data.id)
+      .maybeSingle();
+    if (error) throw new Error(error.message);
+    if (!row) throw new Error("Not found");
+    const { data: signed } = await context.supabase.storage
+      .from("complaint-images")
+      .createSignedUrl(row.image_url, 60 * 60);
+    return { complaint: row, signedImageUrl: signed?.signedUrl ?? null };
+  });
+
+export const listAllComplaints = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) =>
+    z
+      .object({
+        status: z.string().optional(),
+        department: z.string().optional(),
+        priority: z.string().optional(),
+      })
+      .parse(input ?? {}),
+  )
+  .handler(async ({ data, context }) => {
+    const { data: isAdmin } = await context.supabase.rpc("has_role", {
+      _user_id: context.userId,
+      _role: "admin",
+    });
+    if (!isAdmin) throw new Error("Forbidden");
+    let q = context.supabase.from("complaints").select("*").order("created_at", { ascending: false });
+    if (data.status) q = q.eq("status", data.status as any);
+    if (data.department) q = q.eq("department", data.department);
+    if (data.priority) q = q.eq("priority", data.priority as any);
+    const { data: rows, error } = await q;
+    if (error) throw new Error(error.message);
+    return rows ?? [];
+  });
+
+export const updateComplaintStatus = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) =>
+    z
+      .object({
+        id: z.string().uuid(),
+        status: z.enum([
+          "pending",
+          "under_review",
+          "assigned",
+          "in_progress",
+          "resolved",
+          "closed",
+        ]),
+      })
+      .parse(input),
+  )
+  .handler(async ({ data, context }) => {
+    const { data: isAdmin } = await context.supabase.rpc("has_role", {
+      _user_id: context.userId,
+      _role: "admin",
+    });
+    if (!isAdmin) throw new Error("Forbidden");
+    const { error } = await context.supabase
+      .from("complaints")
+      .update({ status: data.status })
+      .eq("id", data.id);
+    if (error) throw new Error(error.message);
+    return { ok: true };
+  });
+
+export const getMyRoles = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { data: isAdmin } = await context.supabase.rpc("has_role", {
+      _user_id: context.userId,
+      _role: "admin",
+    });
+    return { isAdmin: !!isAdmin, userId: context.userId };
+  });
+
+export const signComplaintImage = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => z.object({ path: z.string() }).parse(input))
+  .handler(async ({ data, context }) => {
+    const { data: signed, error } = await context.supabase.storage
+      .from("complaint-images")
+      .createSignedUrl(data.path, 60 * 30);
+    if (error) throw new Error(error.message);
+    return { url: signed?.signedUrl ?? null };
+  });

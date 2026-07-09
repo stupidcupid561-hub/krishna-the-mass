@@ -85,14 +85,18 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         content:
           "Report civic issues in seconds. VisionForge uses AI to classify, prioritize, and route your complaint to the right department.",
       },
-      { property: "og:title", content: "VisionForge — AI civic complaint platform" },
+      { property: "og:title", content: "VisionForge — AI-powered civic complaints" },
       {
         property: "og:description",
         content:
-          "Snap a photo, describe the issue. AI handles categorization, priority, and department routing.",
+          "Report civic issues in seconds. VisionForge uses AI to classify, prioritize, and route your complaint to the right department.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
+      { name: "twitter:title", content: "VisionForge — AI-powered civic complaints" },
+      { name: "twitter:description", content: "Report civic issues in seconds. VisionForge uses AI to classify, prioritize, and route your complaint to the right department." },
+      { property: "og:image", content: "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/bb9d1f8c-9af5-4b6a-8546-c168dd64aa19/id-preview-eacc0b65--c3776c6d-d99f-4bc2-bf62-68c7f9b8aff5.lovable.app-1783588726639.png" },
+      { name: "twitter:image", content: "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/bb9d1f8c-9af5-4b6a-8546-c168dd64aa19/id-preview-eacc0b65--c3776c6d-d99f-4bc2-bf62-68c7f9b8aff5.lovable.app-1783588726639.png" },
     ],
     links: [
       {

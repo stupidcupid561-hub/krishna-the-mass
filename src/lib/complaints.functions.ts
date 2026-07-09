@@ -152,9 +152,9 @@ export const listAllComplaints = createServerFn({ method: "POST" })
     });
     if (!isAdmin) throw new Error("Forbidden");
     let q = context.supabase.from("complaints").select("*").order("created_at", { ascending: false });
-    if (data.status) q = q.eq("status", data.status);
+    if (data.status) q = q.eq("status", data.status as any);
     if (data.department) q = q.eq("department", data.department);
-    if (data.priority) q = q.eq("priority", data.priority);
+    if (data.priority) q = q.eq("priority", data.priority as any);
     const { data: rows, error } = await q;
     if (error) throw new Error(error.message);
     return rows ?? [];

@@ -87,7 +87,7 @@ export const analyzeAndCreateComplaint = createServerFn({ method: "POST" })
             role: "user",
             content: [
               { type: "text", text: `Description: ${data.description}\nLocation: ${data.location ?? "unspecified"}` },
-              { type: "image_url", image_url: { url: signedUrl } },
+              { type: "image", image: new URL(signedUrl) },
             ] as any,
           },
         ],

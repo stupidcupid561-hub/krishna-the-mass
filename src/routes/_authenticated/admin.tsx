@@ -11,7 +11,8 @@ import {
 import { StatusBadge, PriorityBadge } from "@/components/StatusBadge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { toast } from "sonner";
-import { ShieldAlert, Building2, MapPin } from "lucide-react";
+import { ShieldAlert, Building2, MapPin, ScrollText } from "lucide-react";
+import { Link } from "@tanstack/react-router";
 
 export const Route = createFileRoute("/_authenticated/admin")({
   head: () => ({ meta: [{ title: "Admin — VisionForge" }] }),
@@ -91,7 +92,15 @@ function Admin() {
   return (
     <div className="mx-auto max-w-6xl px-6 py-10">
       <h1 className="text-3xl font-bold">Admin dashboard</h1>
-      <p className="text-muted-foreground mt-1">Triage and update every civic complaint.</p>
+      <div className="mt-1 flex items-center justify-between gap-3 flex-wrap">
+        <p className="text-muted-foreground">Triage and update every civic complaint.</p>
+        <Link
+          to="/admin/audit"
+          className="inline-flex items-center gap-2 text-sm px-3 py-1.5 rounded-lg glass-panel hover:border-primary/60"
+        >
+          <ScrollText className="h-4 w-4" /> Audit log
+        </Link>
+      </div>
 
       <div className="mt-6 grid gap-3 md:grid-cols-3">
         <FilterSelect label="Status" value={statusFilter} onChange={setStatusFilter} options={["all", ...STATUSES]} />

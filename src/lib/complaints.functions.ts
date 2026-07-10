@@ -29,6 +29,27 @@ const AnalyzeInput = z.object({
   location: z.string().max(200).optional(),
 });
 
+async function writeAudit(
+  supabase: any,
+  actorId: string,
+  action: string,
+  targetType: string,
+  targetId: string | null,
+  details: Record<string, unknown> = {},
+) {
+  try {
+    await supabase.from("audit_logs").insert({
+      actor_id: actorId,
+      action,
+      target_type: targetType,
+      target_id: targetId,
+      details,
+    });
+  } catch {
+    // Audit failures must not break primary actions
+  }
+}
+
 async function signImage(supabase: any, storagePath: string) {
   const { data, error } = await supabase.storage
     .from("complaint-images")
@@ -103,6 +124,12 @@ export const analyzeAndCreateComplaint = createServerFn({ method: "POST" })
       .select("*")
       .single();
     if (error) throw new Error(error.message);
+    await writeAudit(supabase, userId, "complaint.image_uploaded", "complaint", (row as any)?.id ?? null, {
+      storagePath: publicPath,
+      category: analysis.category,
+      department: analysis.department,
+      priority: analysis.priority,
+    });
     return { complaint: row, analysis };
   });
 
@@ -189,11 +216,20 @@ export const updateComplaintStatus = createServerFn({ method: "POST" })
       .maybeSingle();
     const isAdmin = !!roleRow;
     if (!isAdmin) throw new Error("Forbidden");
+    const { data: prev } = await context.supabase
+      .from("complaints")
+      .select("status")
+      .eq("id", data.id)
+      .maybeSingle();
     const { error } = await context.supabase
       .from("complaints")
       .update({ status: data.status })
       .eq("id", data.id);
     if (error) throw new Error(error.message);
+    await writeAudit(context.supabase, context.userId, "complaint.status_changed", "complaint", data.id, {
+      from: prev?.status ?? null,
+      to: data.status,
+    });
     return { ok: true };
   });
 
@@ -218,4 +254,56 @@ export const signComplaintImage = createServerFn({ method: "POST" })
       .createSignedUrl(data.path, 60 * 30);
     if (error) throw new Error(error.message);
     return { url: signed?.signedUrl ?? null };
+  });
+
+export const deleteComplaintImage = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) =>
+    z.object({ complaintId: z.string().uuid(), path: z.string().min(1) }).parse(input),
+  )
+  .handler(async ({ data, context }) => {
+    const { error: rmErr } = await context.supabase.storage
+      .from("complaint-images")
+      .remove([data.path]);
+    if (rmErr) throw new Error(rmErr.message);
+    await writeAudit(
+      context.supabase,
+      context.userId,
+      "complaint.image_deleted",
+      "complaint",
+      data.complaintId,
+      { storagePath: data.path },
+    );
+    return { ok: true };
+  });
+
+export const listAuditLogs = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) =>
+    z
+      .object({
+        action: z.string().optional(),
+        targetId: z.string().optional(),
+        limit: z.number().int().min(1).max(200).optional(),
+      })
+      .parse(input ?? {}),
+  )
+  .handler(async ({ data, context }) => {
+    const { data: roleRow } = await context.supabase
+      .from("user_roles")
+      .select("role")
+      .eq("user_id", context.userId)
+      .eq("role", "admin")
+      .maybeSingle();
+    if (!roleRow) throw new Error("Forbidden");
+    let q = context.supabase
+      .from("audit_logs")
+      .select("*")
+      .order("created_at", { ascending: false })
+      .limit(data.limit ?? 100);
+    if (data.action) q = q.eq("action", data.action);
+    if (data.targetId) q = q.eq("target_id", data.targetId);
+    const { data: rows, error } = await q;
+    if (error) throw new Error(error.message);
+    return rows ?? [];
   });

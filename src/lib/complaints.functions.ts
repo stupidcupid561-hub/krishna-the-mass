@@ -77,12 +77,9 @@ export const analyzeAndCreateComplaint = createServerFn({ method: "POST" })
       const { output } = await generateText({
         model,
         output: Output.object({ schema: AnalysisSchema }),
+        system:
+          "You are VisionForge, an AI civic-complaint classifier. Look at the image and description and return strict JSON. Choose the single most appropriate department. Priority: 'critical' for danger to life (exposed wires, sinkholes, flooding), 'high' for major disruption, 'medium' for typical civic issues, 'low' for cosmetic.",
         messages: [
-          {
-            role: "system",
-            content:
-              "You are VisionForge, an AI civic-complaint classifier. Look at the image and description and return strict JSON. Choose the single most appropriate department. Priority: 'critical' for danger to life (exposed wires, sinkholes, flooding), 'high' for major disruption, 'medium' for typical civic issues, 'low' for cosmetic.",
-          },
           {
             role: "user",
             content: [

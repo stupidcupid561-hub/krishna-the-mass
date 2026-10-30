@@ -28,10 +28,25 @@ function AuthPage() {
   const [name, setName] = useState("");
   const [loading, setLoading] = useState(false);
 
+  async function destination(): Promise<"/admin" | "/dashboard"> {
+    const { data: session } = await supabase.auth.getSession();
+    const userId = session.session?.user.id;
+    if (!userId) return "/dashboard";
+    const { data } = await supabase
+      .from("user_roles")
+      .select("role")
+      .eq("user_id", userId)
+      .eq("role", "admin")
+      .maybeSingle();
+    return data ? "/admin" : "/dashboard";
+  }
+
   useEffect(() => {
-    supabase.auth.getSession().then(({ data }) => {
-      if (data.session) navigate({ to: "/dashboard", replace: true });
-    });
+    (async () => {
+      const to = await destination();
+      const { data: session } = await supabase.auth.getSession();
+      if (session.session) navigate({ to, replace: true });
+    })();
   }, [navigate]);
 
   async function signIn(e: React.FormEvent) {
@@ -41,7 +56,7 @@ function AuthPage() {
     setLoading(false);
     if (error) return toast.error(error.message);
     toast.success("Welcome back");
-    navigate({ to: "/dashboard", replace: true });
+    navigate({ to: await destination(), replace: true });
   }
 
   async function signUp(e: React.FormEvent) {
@@ -58,7 +73,7 @@ function AuthPage() {
     setLoading(false);
     if (error) return toast.error(error.message);
     toast.success("Account created");
-    navigate({ to: "/dashboard", replace: true });
+    navigate({ to: await destination(), replace: true });
   }
 
   async function google() {
@@ -67,7 +82,7 @@ function AuthPage() {
     });
     if (res.error) return toast.error((res.error as Error).message);
     if (res.redirected) return;
-    navigate({ to: "/dashboard", replace: true });
+    navigate({ to: await destination(), replace: true });
   }
 
   return (

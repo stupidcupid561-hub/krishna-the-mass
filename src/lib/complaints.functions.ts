@@ -60,7 +60,7 @@ async function signImage(supabase: any, storagePath: string) {
 
 export const analyzeAndCreateComplaint = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) => AnalyzeInput.parse(input))
+  .validator((input: unknown) => AnalyzeInput.parse(input))
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
     const apiKey = process.env.LOVABLE_API_KEY;
@@ -143,7 +143,7 @@ export const listMyComplaints = createServerFn({ method: "GET" })
 
 export const getComplaint = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) => z.object({ id: z.string().uuid() }).parse(input))
+  .validator((input: unknown) => z.object({ id: z.string().uuid() }).parse(input))
   .handler(async ({ data, context }) => {
     const { data: row, error } = await context.supabase
       .from("complaints")
@@ -160,7 +160,7 @@ export const getComplaint = createServerFn({ method: "POST" })
 
 export const listAllComplaints = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) =>
+  .validator((input: unknown) =>
     z
       .object({
         status: z.string().optional(),
@@ -189,7 +189,7 @@ export const listAllComplaints = createServerFn({ method: "POST" })
 
 export const updateComplaintStatus = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) =>
+  .validator((input: unknown) =>
     z
       .object({
         id: z.string().uuid(),
@@ -244,7 +244,7 @@ export const getMyRoles = createServerFn({ method: "GET" })
 
 export const signComplaintImage = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) => z.object({ path: z.string() }).parse(input))
+  .validator((input: unknown) => z.object({ path: z.string() }).parse(input))
   .handler(async ({ data, context }) => {
     const { data: signed, error } = await context.supabase.storage
       .from("complaint-images")
@@ -255,7 +255,7 @@ export const signComplaintImage = createServerFn({ method: "POST" })
 
 export const deleteComplaintImage = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) =>
+  .validator((input: unknown) =>
     z.object({ complaintId: z.string().uuid(), path: z.string().min(1) }).parse(input),
   )
   .handler(async ({ data, context }) => {
@@ -276,7 +276,7 @@ export const deleteComplaintImage = createServerFn({ method: "POST" })
 
 export const listAuditLogs = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) =>
+  .validator((input: unknown) =>
     z
       .object({
         action: z.string().optional(),

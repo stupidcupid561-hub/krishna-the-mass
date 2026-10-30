@@ -102,6 +102,13 @@ function Admin() {
         </Link>
       </div>
 
+      <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <StatCard label="Open complaints" value={complaints.filter((c: any) => !["resolved", "closed"].includes(c.status)).length} />
+        <StatCard label="Awaiting triage" value={complaints.filter((c: any) => c.status === "pending").length} />
+        <StatCard label="High or critical" value={complaints.filter((c: any) => ["high", "critical"].includes(c.priority)).length} />
+        <StatCard label="Resolved / closed" value={complaints.filter((c: any) => ["resolved", "closed"].includes(c.status)).length} />
+      </div>
+
       <div className="mt-6 grid gap-3 md:grid-cols-3">
         <FilterSelect label="Status" value={statusFilter} onChange={setStatusFilter} options={["all", ...STATUSES]} />
         <FilterSelect label="Department" value={deptFilter} onChange={setDeptFilter} options={["all", ...DEPARTMENTS]} />
@@ -121,6 +128,15 @@ function Admin() {
           ))
         )}
       </div>
+    </div>
+  );
+}
+
+function StatCard({ label, value }: { label: string; value: number }) {
+  return (
+    <div className="glass-panel rounded-2xl p-4">
+      <div className="text-2xl font-bold">{value}</div>
+      <div className="text-xs text-muted-foreground mt-0.5">{label}</div>
     </div>
   );
 }

@@ -121,6 +121,20 @@ export const analyzeAndCreateComplaint = createServerFn({ method: "POST" })
     }
 
     const publicPath = data.storagePath;
+    // Keep the reporter's profile in sync, then snapshot it onto the complaint
+    const { error: profileErr } = await supabase
+      .from("profiles")
+      .upsert(
+        {
+          id: userId,
+          name: data.reporterName,
+          phone: data.reporterPhone,
+          address: data.reporterAddress,
+        },
+        { onConflict: "id" },
+      );
+    if (profileErr) throw new Error(profileErr.message);
+
     const { data: row, error } = await supabase
       .from("complaints")
       .insert({
@@ -132,6 +146,9 @@ export const analyzeAndCreateComplaint = createServerFn({ method: "POST" })
         priority: analysis.priority,
         status: "pending",
         location: data.location ?? null,
+        reporter_name: data.reporterName,
+        reporter_phone: data.reporterPhone,
+        reporter_address: data.reporterAddress,
         ai_analysis: analysis as any,
       })
       .select("*")
@@ -142,6 +159,9 @@ export const analyzeAndCreateComplaint = createServerFn({ method: "POST" })
       category: analysis.category,
       department: analysis.department,
       priority: analysis.priority,
+      reporter_name: data.reporterName,
+      reporter_phone: data.reporterPhone,
+      reporter_address: data.reporterAddress,
     });
     return { complaint: row, analysis };
   });

@@ -55,6 +55,9 @@ export type Database = {
           image_url: string
           location: string | null
           priority: Database["public"]["Enums"]["complaint_priority"]
+          reporter_address: string | null
+          reporter_name: string | null
+          reporter_phone: string | null
           status: Database["public"]["Enums"]["complaint_status"]
           updated_at: string
           user_id: string
@@ -69,6 +72,9 @@ export type Database = {
           image_url: string
           location?: string | null
           priority?: Database["public"]["Enums"]["complaint_priority"]
+          reporter_address?: string | null
+          reporter_name?: string | null
+          reporter_phone?: string | null
           status?: Database["public"]["Enums"]["complaint_status"]
           updated_at?: string
           user_id: string
@@ -83,6 +89,9 @@ export type Database = {
           image_url?: string
           location?: string | null
           priority?: Database["public"]["Enums"]["complaint_priority"]
+          reporter_address?: string | null
+          reporter_name?: string | null
+          reporter_phone?: string | null
           status?: Database["public"]["Enums"]["complaint_status"]
           updated_at?: string
           user_id?: string
@@ -91,25 +100,31 @@ export type Database = {
       }
       profiles: {
         Row: {
+          address: string | null
           created_at: string
           id: string
           name: string | null
           phone: string | null
           updated_at: string
+          verified_at: string | null
         }
         Insert: {
+          address?: string | null
           created_at?: string
           id: string
           name?: string | null
           phone?: string | null
           updated_at?: string
+          verified_at?: string | null
         }
         Update: {
+          address?: string | null
           created_at?: string
           id?: string
           name?: string | null
           phone?: string | null
           updated_at?: string
+          verified_at?: string | null
         }
         Relationships: []
       }
@@ -130,6 +145,36 @@ export type Database = {
           created_at?: string
           id?: string
           role?: Database["public"]["Enums"]["app_role"]
+          user_id?: string
+        }
+        Relationships: []
+      }
+      verification_codes: {
+        Row: {
+          attempts: number
+          code_hash: string
+          created_at: string
+          email: string
+          expires_at: string
+          id: string
+          user_id: string
+        }
+        Insert: {
+          attempts?: number
+          code_hash: string
+          created_at?: string
+          email: string
+          expires_at: string
+          id?: string
+          user_id: string
+        }
+        Update: {
+          attempts?: number
+          code_hash?: string
+          created_at?: string
+          email?: string
+          expires_at?: string
+          id?: string
           user_id?: string
         }
         Relationships: []

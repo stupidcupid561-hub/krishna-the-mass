@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { getComplaint } from "@/lib/complaints.functions";
 import { StatusBadge, PriorityBadge } from "@/components/StatusBadge";
-import { ArrowLeft, MapPin, Building2, Sparkles } from "lucide-react";
+import { ArrowLeft, MapPin, Building2, Sparkles, User, Phone, Home, BadgeCheck } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/complaints/$id")({
   head: () => ({ meta: [{ title: "Complaint — VisionForge" }] }),

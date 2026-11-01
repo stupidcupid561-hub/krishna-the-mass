@@ -1,0 +1,13 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1793513296631,
+      "tag": "0000_reporter_profile_and_verification",
+      "breakpoints": true
+    }
+  ]
+}

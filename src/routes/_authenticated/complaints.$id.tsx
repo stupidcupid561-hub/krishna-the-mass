@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { getComplaint } from "@/lib/complaints.functions";
 import { StatusBadge, PriorityBadge } from "@/components/StatusBadge";
-import { ArrowLeft, MapPin, Building2, Sparkles } from "lucide-react";
+import { ArrowLeft, MapPin, Building2, Sparkles, User, Phone, Home, BadgeCheck } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/complaints/$id")({
   head: () => ({ meta: [{ title: "Complaint — VisionForge" }] }),
@@ -75,6 +75,29 @@ function ComplaintDetail() {
               </div>
             </div>
           ))}
+        </div>
+      </div>
+
+      <div className="mt-6 glass-panel rounded-2xl p-6">
+        <div className="flex items-center gap-2">
+          <User className="h-4 w-4 text-primary" />
+          <h3 className="font-semibold">Reported by</h3>
+          {c.reporter_name && (
+            <span className="inline-flex items-center gap-1 text-xs text-primary font-medium">
+              <BadgeCheck className="h-3.5 w-3.5" /> Verified reporter
+            </span>
+          )}
+        </div>
+        <div className="mt-3 grid gap-2 text-sm text-muted-foreground sm:grid-cols-3">
+          <span className="inline-flex items-center gap-1.5">
+            <User className="h-3.5 w-3.5" /> {c.reporter_name ?? "—"}
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <Phone className="h-3.5 w-3.5" /> {c.reporter_phone ?? "—"}
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <Home className="h-3.5 w-3.5" /> {c.reporter_address ?? "—"}
+          </span>
         </div>
       </div>
 

@@ -78,6 +78,29 @@ function ComplaintDetail() {
         </div>
       </div>
 
+      <div className="mt-6 glass-panel rounded-2xl p-6">
+        <div className="flex items-center gap-2">
+          <User className="h-4 w-4 text-primary" />
+          <h3 className="font-semibold">Reported by</h3>
+          {c.reporter_name && (
+            <span className="inline-flex items-center gap-1 text-xs text-primary font-medium">
+              <BadgeCheck className="h-3.5 w-3.5" /> Verified reporter
+            </span>
+          )}
+        </div>
+        <div className="mt-3 grid gap-2 text-sm text-muted-foreground sm:grid-cols-3">
+          <span className="inline-flex items-center gap-1.5">
+            <User className="h-3.5 w-3.5" /> {c.reporter_name ?? "—"}
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <Phone className="h-3.5 w-3.5" /> {c.reporter_phone ?? "—"}
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <Home className="h-3.5 w-3.5" /> {c.reporter_address ?? "—"}
+          </span>
+        </div>
+      </div>
+
       {c.ai_analysis && (
         <div className="mt-6 glass-panel rounded-2xl p-6">
           <div className="flex items-center gap-2">

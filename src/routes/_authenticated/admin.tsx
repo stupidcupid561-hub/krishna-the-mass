@@ -198,6 +198,7 @@ function AdminRow({
         <p className="text-sm text-muted-foreground mt-1 line-clamp-2">{c.description}</p>
         <div className="mt-2 flex flex-wrap gap-3 text-xs text-muted-foreground">
           <span className="inline-flex items-center gap-1"><Building2 className="h-3 w-3" /> {c.department}</span>
+          {c.reporter_name && <span>👤 {c.reporter_name} · {c.reporter_phone ?? ""}</span>}
           {c.location && <span className="inline-flex items-center gap-1"><MapPin className="h-3 w-3" /> {c.location}</span>}
           <span>{new Date(c.created_at).toLocaleDateString()}</span>
         </div>

@@ -27,6 +27,13 @@ const AnalyzeInput = z.object({
   storagePath: z.string().min(1),
   description: z.string().min(1).max(1000),
   location: z.string().max(200).optional(),
+  reporterName: z.string().trim().min(1).max(100),
+  reporterPhone: z
+    .string()
+    .trim()
+    .max(20)
+    .regex(/^\+?[0-9\s\-()]{7,20}$/, "Enter a valid phone number"),
+  reporterAddress: z.string().trim().min(1).max(300),
 });
 
 async function writeAudit(
@@ -65,6 +72,15 @@ export const analyzeAndCreateComplaint = createServerFn({ method: "POST" })
     const { supabase, userId } = context;
     const apiKey = process.env.LOVABLE_API_KEY;
     if (!apiKey) throw new Error("AI is not configured");
+
+    // Reporters must have verified their email before submitting
+    const { data: profile } = await supabase
+      .from("profiles")
+      .select("verified_at")
+      .eq("id", userId)
+      .maybeSingle();
+    if (!profile?.verified_at) throw new Error("Verify your email before submitting a report");
+
 
     const signedUrl = await signImage(supabase, data.storagePath);
 
